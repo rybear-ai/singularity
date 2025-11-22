@@ -1,0 +1,66 @@
+{
+  "server": {
+    "name": "multi-ai-mcp-server",
+    "version": "1.0.0",
+    "description": "Unified MCP server for multiple AI providers"
+  },
+  "transport": {
+    "mode": "stdio",
+    "http": {
+      "enabled": false,
+      "port": 3000,
+      "host": "localhost",
+      "cors": {
+        "enabled": true,
+        "origins": ["http://localhost:*"]
+      }
+    },
+    "sse": {
+      "enabled": false,
+      "keepAliveInterval": 30000
+    }
+  },
+  "context": {
+    "maxHistoryLength": 100,
+    "persistToDisk": true,
+    "storagePath": "./data/contexts",
+    "compressionEnabled": true,
+    "ttl": 86400000
+  },
+  "session": {
+    "timeout": 3600000,
+    "cleanupInterval": 300000
+  },
+  "logging": {
+    "level": "info",
+    "format": "json",
+    "outputs": ["console", "file"],
+    "filePath": "./logs/mcp-server.log",
+    "rotation": {
+      "maxSize": "10m",
+      "maxFiles": 5
+    }
+  },
+  "monitoring": {
+    "enabled": true,
+    "metrics": {
+      "enabled": true,
+      "port": 9090
+    },
+    "tracing": {
+      "enabled": false,
+      "endpoint": "http://localhost:4318"
+    }
+  },
+  "security": {
+    "rateLimit": {
+      "enabled": true,
+      "maxRequests": 100,
+      "windowMs": 60000
+    },
+    "authentication": {
+      "enabled": false,
+      "type": "bearer"
+    }
+  }
+}

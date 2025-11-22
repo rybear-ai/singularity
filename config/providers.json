@@ -1,0 +1,104 @@
+{
+  "providers": [
+    {
+      "id": "claude",
+      "name": "Anthropic Claude",
+      "enabled": true,
+      "type": "chat",
+      "priority": 1,
+      "config": {
+        "apiKeyEnv": "ANTHROPIC_API_KEY",
+        "model": "claude-sonnet-4-5-20250929",
+        "maxTokens": 4096,
+        "temperature": 0.7,
+        "streaming": true
+      },
+      "capabilities": ["chat", "function-calling", "vision", "streaming"],
+      "rateLimit": {
+        "requestsPerMinute": 50,
+        "tokensPerMinute": 100000
+      }
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI GPT",
+      "enabled": true,
+      "type": "chat",
+      "priority": 2,
+      "config": {
+        "apiKeyEnv": "OPENAI_API_KEY",
+        "model": "gpt-4-turbo-preview",
+        "maxTokens": 4096,
+        "temperature": 0.7,
+        "streaming": true
+      },
+      "capabilities": ["chat", "function-calling", "vision", "streaming", "embeddings"],
+      "rateLimit": {
+        "requestsPerMinute": 60,
+        "tokensPerMinute": 150000
+      }
+    },
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "enabled": true,
+      "type": "chat",
+      "priority": 3,
+      "config": {
+        "apiKeyEnv": "GOOGLE_API_KEY",
+        "model": "gemini-2.0-flash-exp",
+        "maxTokens": 8192,
+        "temperature": 0.7
+      },
+      "capabilities": ["chat", "vision", "streaming"],
+      "rateLimit": {
+        "requestsPerMinute": 60
+      }
+    },
+    {
+      "id": "elevenlabs",
+      "name": "ElevenLabs TTS",
+      "enabled": false,
+      "type": "audio",
+      "priority": 1,
+      "config": {
+        "apiKeyEnv": "ELEVENLABS_API_KEY",
+        "voiceId": "21m00Tcm4TlvDq8ikWAM",
+        "modelId": "eleven_turbo_v2",
+        "stability": 0.5,
+        "similarityBoost": 0.5
+      },
+      "capabilities": ["text-to-speech", "voice-cloning"],
+      "rateLimit": {
+        "requestsPerMinute": 20
+      }
+    },
+    {
+      "id": "suno",
+      "name": "Suno Music",
+      "enabled": false,
+      "type": "audio",
+      "priority": 1,
+      "config": {
+        "apiKeyEnv": "SUNO_API_KEY",
+        "baseUrl": "https://api.suno.ai",
+        "defaultDuration": 30
+      },
+      "capabilities": ["music-generation", "audio-generation"],
+      "rateLimit": {
+        "requestsPerMinute": 10
+      }
+    }
+  ],
+  "routing": {
+    "defaultProvider": "claude",
+    "fallbackChain": ["claude", "openai", "gemini"],
+    "taskRouting": {
+      "chat": ["claude", "openai", "gemini"],
+      "code": ["claude", "openai"],
+      "creative": ["gemini", "claude"],
+      "audio": ["elevenlabs"],
+      "music": ["suno"]
+    }
+  }
+}
