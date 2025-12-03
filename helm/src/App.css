@@ -1,0 +1,571 @@
+/* HELM - Agent Workflow Simulator Styles */
+
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a2e;
+  --text-primary: #e0e0e0;
+  --text-secondary: #888;
+  --accent-gold: #ffd700;
+  --accent-cyan: #00d4ff;
+  --accent-green: #00ff9d;
+  --accent-purple: #c084fc;
+  --accent-red: #ff6b6b;
+}
+
+/* App Layout */
+.helm-app {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+/* Header */
+.helm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--bg-tertiary);
+}
+
+.helm-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-icon {
+  font-size: 28px;
+  color: var(--accent-cyan);
+}
+
+.logo-text {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: var(--text-primary);
+}
+
+.logo-subtitle {
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+.helm-status {
+  display: flex;
+  gap: 8px;
+}
+
+.status-badge {
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.status-badge.idle {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.status-badge.running {
+  background: rgba(0, 212, 255, 0.2);
+  color: var(--accent-cyan);
+  animation: pulse-badge 1.5s infinite;
+}
+
+.status-badge.approval {
+  background: rgba(255, 215, 0, 0.2);
+  color: var(--accent-gold);
+  animation: pulse-badge 1s infinite;
+}
+
+.status-badge.complete {
+  background: rgba(0, 255, 157, 0.2);
+  color: var(--accent-green);
+}
+
+@keyframes pulse-badge {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.reset-btn {
+  padding: 8px 16px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--accent-cyan);
+  color: var(--accent-cyan);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.reset-btn:hover {
+  background: var(--accent-cyan);
+  color: var(--bg-primary);
+}
+
+/* Main Layout */
+.helm-main {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.canvas-section {
+  flex: 1;
+  position: relative;
+}
+
+.side-panel {
+  width: 320px;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--bg-tertiary);
+}
+
+/* Workflow Canvas */
+.workflow-canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.canvas-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.hierarchy-svg,
+.connection-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.connection-line.active {
+  animation: line-glow 1s infinite;
+}
+
+@keyframes line-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.data-particle {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+/* Level Labels */
+.level-label {
+  position: absolute;
+  left: 8px;
+  font-size: 10px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  opacity: 0.5;
+}
+
+.level-label.executive { top: 5%; }
+.level-label.manager { top: 32%; }
+.level-label.specialist { top: 67%; }
+
+/* Agent Node */
+.agent-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 120px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border: 2px solid var(--bg-tertiary);
+  border-radius: 8px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.agent-node.pulse {
+  animation: node-pulse 1.5s infinite;
+}
+
+@keyframes node-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.02); }
+}
+
+.agent-icon {
+  font-size: 24px;
+  margin-bottom: 4px;
+}
+
+.agent-name {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 2px;
+}
+
+.agent-role {
+  font-size: 9px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.agent-progress-bar {
+  margin-top: 8px;
+  height: 3px;
+  background: var(--bg-tertiary);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.agent-progress-fill {
+  height: 100%;
+  transition: width 0.1s linear;
+}
+
+.agent-task {
+  margin-top: 6px;
+  font-size: 8px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agent-status-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+/* Status Panel */
+.status-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--bg-tertiary);
+}
+
+.status-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--text-secondary);
+}
+
+.status-running {
+  font-size: 10px;
+  color: var(--accent-green);
+  animation: pulse-badge 1s infinite;
+}
+
+.current-mission {
+  padding: 12px 16px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--bg-primary);
+}
+
+.mission-label {
+  display: block;
+  font-size: 9px;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.mission-text {
+  font-size: 12px;
+  color: var(--accent-cyan);
+}
+
+.logs-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.log-entry {
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  background: var(--bg-tertiary);
+  border-left: 3px solid;
+  border-radius: 2px;
+  font-size: 11px;
+}
+
+.log-time {
+  color: var(--text-secondary);
+  margin-right: 8px;
+  font-family: monospace;
+  font-size: 10px;
+}
+
+.log-agent {
+  font-weight: 600;
+  margin-right: 8px;
+}
+
+.log-message {
+  color: var(--text-primary);
+}
+
+/* Task Input */
+.helm-footer {
+  padding: 16px 24px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--bg-tertiary);
+}
+
+.task-input-container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.task-form {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.task-input {
+  flex: 1;
+  padding: 12px 16px;
+  background: var(--bg-tertiary);
+  border: 1px solid #2a2a3e;
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.task-input:focus {
+  border-color: var(--accent-cyan);
+}
+
+.task-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.task-input:disabled {
+  opacity: 0.5;
+}
+
+.task-submit {
+  padding: 12px 28px;
+  background: linear-gradient(135deg, var(--accent-cyan), #0099cc);
+  border: none;
+  border-radius: 4px;
+  color: var(--bg-primary);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.task-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+}
+
+.task-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.task-presets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.preset-btn {
+  padding: 6px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid #2a2a3e;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.preset-btn:hover:not(:disabled) {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+}
+
+.preset-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Approval Modal */
+.approval-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  animation: fade-in 0.3s ease;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.approval-modal {
+  width: 90%;
+  max-width: 480px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-gold);
+  border-radius: 8px;
+  overflow: hidden;
+  animation: slide-up 0.3s ease;
+}
+
+@keyframes slide-up {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.approval-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: rgba(255, 215, 0, 0.1);
+  border-bottom: 1px solid var(--bg-tertiary);
+}
+
+.approval-icon {
+  font-size: 24px;
+  color: var(--accent-gold);
+}
+
+.approval-title {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--accent-gold);
+}
+
+.approval-content {
+  padding: 20px;
+}
+
+.approval-message {
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.approval-task {
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+}
+
+.task-label {
+  display: block;
+  font-size: 10px;
+  color: var(--text-secondary);
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.task-text {
+  color: var(--accent-cyan);
+  font-size: 13px;
+}
+
+.approval-actions {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--bg-tertiary);
+}
+
+.approval-btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.approval-btn.reject {
+  background: var(--bg-secondary);
+  border: 1px solid var(--accent-red);
+  color: var(--accent-red);
+}
+
+.approval-btn.reject:hover {
+  background: var(--accent-red);
+  color: var(--bg-primary);
+}
+
+.approval-btn.approve {
+  background: linear-gradient(135deg, var(--accent-green), #00cc7a);
+  color: var(--bg-primary);
+}
+
+.approval-btn.approve:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 255, 157, 0.3);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2a2a3e;
+}
