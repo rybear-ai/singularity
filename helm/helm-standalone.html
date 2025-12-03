@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HELM - Agent Workflow Simulator</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --bg-primary: #0a0a0f;
+      --bg-secondary: #12121a;
+      --bg-tertiary: #1a1a2e;
+      --text-primary: #e0e0e0;
+      --text-secondary: #888;
+      --accent-gold: #ffd700;
+      --accent-cyan: #00d4ff;
+      --accent-green: #00ff9d;
+      --accent-purple: #c084fc;
+      --accent-red: #ff6b6b;
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+    }
+    .helm-app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    /* Header */
+    .helm-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--bg-tertiary);
+    }
+    .helm-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo-icon { font-size: 28px; color: var(--accent-cyan); }
+    .logo-text { font-size: 24px; font-weight: 700; letter-spacing: 4px; }
+    .logo-subtitle { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 2px; }
+    .status-badge {
+      padding: 6px 14px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    .status-badge.idle { background: var(--bg-tertiary); color: var(--text-secondary); }
+    .status-badge.running { background: rgba(0, 212, 255, 0.2); color: var(--accent-cyan); animation: pulse 1.5s infinite; }
+    .status-badge.approval { background: rgba(255, 215, 0, 0.2); color: var(--accent-gold); animation: pulse 1s infinite; }
+    .status-badge.complete { background: rgba(0, 255, 157, 0.2); color: var(--accent-green); }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+    .reset-btn {
+      padding: 8px 16px;
+      background: var(--bg-tertiary);
+      border: 1px solid var(--accent-cyan);
+      color: var(--accent-cyan);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: none;
+    }
+    .reset-btn:hover { background: var(--accent-cyan); color: var(--bg-primary); }
+    .reset-btn.visible { display: block; }
+    /* Main */
+    .helm-main { flex: 1; display: flex; overflow: hidden; }
+    .canvas-section { flex: 1; position: relative; }
+    .side-panel { width: 320px; background: var(--bg-secondary); border-left: 1px solid var(--bg-tertiary); display: flex; flex-direction: column; }
+    /* Canvas */
+    .workflow-canvas { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .canvas-grid {
+      position: absolute; inset: 0;
+      background-image: linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .hierarchy-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .level-label {
+      position: absolute; left: 8px; font-size: 10px; color: var(--text-secondary);
+      text-transform: uppercase; letter-spacing: 2px; opacity: 0.5;
+    }
+    .level-label.executive { top: 5%; }
+    .level-label.manager { top: 32%; }
+    .level-label.specialist { top: 67%; }
+    /* Agent Node */
+    .agent-node {
+      position: absolute; transform: translate(-50%, -50%);
+      width: 120px; padding: 12px; background: var(--bg-secondary);
+      border: 2px solid var(--bg-tertiary); border-radius: 8px; text-align: center;
+      transition: all 0.3s ease;
+    }
+    .agent-node.active { animation: nodePulse 1.5s infinite; }
+    @keyframes nodePulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.02); } }
+    .agent-icon { font-size: 24px; margin-bottom: 4px; }
+    .agent-name { font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-bottom: 2px; }
+    .agent-role { font-size: 9px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; }
+    .agent-progress { margin-top: 8px; height: 3px; background: var(--bg-tertiary); border-radius: 2px; overflow: hidden; display: none; }
+    .agent-progress.visible { display: block; }
+    .agent-progress-fill { height: 100%; width: 0%; transition: width 0.1s linear; }
+    .agent-task { margin-top: 6px; font-size: 8px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 12px; }
+    .agent-status { position: absolute; top: 8px; right: 8px; width: 6px; height: 6px; border-radius: 50%; background: #333; }
+    /* Status Panel */
+    .status-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-bottom: 1px solid var(--bg-tertiary);
+    }
+    .status-title { font-size: 12px; font-weight: 600; letter-spacing: 2px; color: var(--text-secondary); }
+    .status-running { font-size: 10px; color: var(--accent-green); animation: pulse 1s infinite; display: none; }
+    .status-running.visible { display: inline; }
+    .current-mission { padding: 12px 16px; background: var(--bg-tertiary); border-bottom: 1px solid var(--bg-primary); display: none; }
+    .current-mission.visible { display: block; }
+    .mission-label { display: block; font-size: 9px; color: var(--text-secondary); letter-spacing: 1px; margin-bottom: 4px; }
+    .mission-text { font-size: 12px; color: var(--accent-cyan); }
+    .logs-container { flex: 1; overflow-y: auto; padding: 8px; }
+    .log-entry {
+      padding: 8px 12px; margin-bottom: 4px; background: var(--bg-tertiary);
+      border-left: 3px solid; border-radius: 2px; font-size: 11px;
+    }
+    .log-time { color: var(--text-secondary); margin-right: 8px; font-family: monospace; font-size: 10px; }
+    .log-agent { font-weight: 600; margin-right: 8px; }
+    /* Footer */
+    .helm-footer { padding: 16px 24px; background: var(--bg-secondary); border-top: 1px solid var(--bg-tertiary); }
+    .task-input-container { max-width: 900px; margin: 0 auto; }
+    .task-form { display: flex; gap: 12px; margin-bottom: 12px; }
+    .task-input {
+      flex: 1; padding: 12px 16px; background: var(--bg-tertiary); border: 1px solid #2a2a3e;
+      border-radius: 4px; color: var(--text-primary); font-size: 14px; outline: none;
+    }
+    .task-input:focus { border-color: var(--accent-cyan); }
+    .task-input::placeholder { color: var(--text-secondary); }
+    .task-input:disabled { opacity: 0.5; }
+    .task-submit {
+      padding: 12px 28px; background: linear-gradient(135deg, var(--accent-cyan), #0099cc);
+      border: none; border-radius: 4px; color: var(--bg-primary); font-size: 13px;
+      font-weight: 700; letter-spacing: 2px; cursor: pointer;
+    }
+    .task-submit:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3); }
+    .task-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .task-presets { display: flex; gap: 8px; flex-wrap: wrap; }
+    .preset-btn {
+      padding: 6px 12px; background: var(--bg-tertiary); border: 1px solid #2a2a3e;
+      border-radius: 4px; color: var(--text-secondary); font-size: 11px; cursor: pointer;
+    }
+    .preset-btn:hover:not(:disabled) { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+    .preset-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    /* Approval Modal */
+    .approval-overlay {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    .approval-overlay.visible { display: flex; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .approval-modal {
+      width: 90%; max-width: 480px; background: var(--bg-secondary);
+      border: 1px solid var(--accent-gold); border-radius: 8px; overflow: hidden;
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .approval-header {
+      display: flex; align-items: center; gap: 12px; padding: 16px 20px;
+      background: rgba(255, 215, 0, 0.1); border-bottom: 1px solid var(--bg-tertiary);
+    }
+    .approval-icon { font-size: 24px; color: var(--accent-gold); }
+    .approval-title { font-size: 14px; font-weight: 700; letter-spacing: 2px; color: var(--accent-gold); }
+    .approval-content { padding: 20px; }
+    .approval-message { color: var(--text-primary); margin-bottom: 16px; line-height: 1.5; }
+    .approval-task { padding: 12px; background: var(--bg-tertiary); border-radius: 4px; }
+    .approval-actions { display: flex; gap: 12px; padding: 16px 20px; background: var(--bg-tertiary); }
+    .approval-btn {
+      flex: 1; padding: 12px; border: none; border-radius: 4px;
+      font-size: 13px; font-weight: 700; letter-spacing: 2px; cursor: pointer;
+    }
+    .approval-btn.reject { background: var(--bg-secondary); border: 1px solid var(--accent-red); color: var(--accent-red); }
+    .approval-btn.reject:hover { background: var(--accent-red); color: var(--bg-primary); }
+    .approval-btn.approve { background: linear-gradient(135deg, var(--accent-green), #00cc7a); color: var(--bg-primary); }
+    .approval-btn.approve:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 255, 157, 0.3); }
+    /* Connection Lines */
+    .connection-line { stroke-width: 2; opacity: 0; transition: opacity 0.3s; }
+    .connection-line.active { opacity: 1; animation: lineGlow 1s infinite; }
+    @keyframes lineGlow { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg-primary); }
+    ::-webkit-scrollbar-thumb { background: var(--bg-tertiary); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div class="helm-app">
+    <header class="helm-header">
+      <div class="helm-logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text">HELM</span>
+        <span class="logo-subtitle">Agent Workflow Simulator</span>
+      </div>
+      <div id="statusBadge" class="status-badge idle">STANDING BY</div>
+      <button id="resetBtn" class="reset-btn" onclick="reset()">NEW MISSION</button>
+    </header>
+
+    <main class="helm-main">
+      <div class="canvas-section">
+        <div class="workflow-canvas">
+          <div class="canvas-grid"></div>
+          <svg class="hierarchy-svg" id="connectionsSvg"></svg>
+          <div class="level-label executive">EXECUTIVE</div>
+          <div class="level-label manager">MANAGERS</div>
+          <div class="level-label specialist">SPECIALISTS</div>
+          <div id="agentsContainer"></div>
+        </div>
+      </div>
+
+      <aside class="side-panel">
+        <div class="status-header">
+          <span class="status-title">MISSION LOG</span>
+          <span id="statusRunning" class="status-running">● ACTIVE</span>
+        </div>
+        <div id="currentMission" class="current-mission">
+          <span class="mission-label">OBJECTIVE:</span>
+          <span id="missionText" class="mission-text"></span>
+        </div>
+        <div id="logsContainer" class="logs-container"></div>
+      </aside>
+    </main>
+
+    <footer class="helm-footer">
+      <div class="task-input-container">
+        <form class="task-form" onsubmit="startMission(event)">
+          <input type="text" id="taskInput" class="task-input" placeholder="Enter mission objective...">
+          <button type="submit" id="submitBtn" class="task-submit">DEPLOY</button>
+        </form>
+        <div class="task-presets">
+          <button class="preset-btn" onclick="runPreset(this)">Analyze codebase for vulnerabilities</button>
+          <button class="preset-btn" onclick="runPreset(this)">Research market data and report</button>
+          <button class="preset-btn" onclick="runPreset(this)">Build and deploy new module</button>
+          <button class="preset-btn" onclick="runPreset(this)">Process dataset and extract insights</button>
+        </div>
+      </div>
+    </footer>
+
+    <div id="approvalOverlay" class="approval-overlay">
+      <div class="approval-modal">
+        <div class="approval-header">
+          <span class="approval-icon">◆</span>
+          <span class="approval-title">APEX AWAITING AUTHORIZATION</span>
+        </div>
+        <div class="approval-content">
+          <p class="approval-message">All agents have completed analysis. APEX recommends proceeding with mission execution.</p>
+          <div class="approval-task">
+            <span class="mission-label">MISSION:</span>
+            <span id="approvalTaskText" class="mission-text"></span>
+          </div>
+        </div>
+        <div class="approval-actions">
+          <button class="approval-btn reject" onclick="handleApproval(false)">REJECT</button>
+          <button class="approval-btn approve" onclick="handleApproval(true)">AUTHORIZE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Agent definitions
+    const agents = [
+      { id: 'exec-1', name: 'APEX', role: 'executive', icon: '◆', specialty: 'Final Authority', color: '#ffd700', x: 50, y: 10 },
+      { id: 'mgr-ops', name: 'FORGE', role: 'manager', icon: '◈', specialty: 'Operations', color: '#00d4ff', x: 25, y: 38, reportsTo: 'exec-1' },
+      { id: 'mgr-intel', name: 'ORACLE', role: 'manager', icon: '◈', specialty: 'Intelligence', color: '#00ff9d', x: 75, y: 38, reportsTo: 'exec-1' },
+      { id: 'spec-code', name: 'CIPHER', role: 'specialist', icon: '○', specialty: 'Code Analysis', color: '#ff6b6b', x: 12, y: 72, reportsTo: 'mgr-ops' },
+      { id: 'spec-data', name: 'FLUX', role: 'specialist', icon: '○', specialty: 'Data Processing', color: '#c084fc', x: 37, y: 72, reportsTo: 'mgr-ops' },
+      { id: 'spec-research', name: 'SCOUT', role: 'specialist', icon: '○', specialty: 'Research', color: '#34d399', x: 63, y: 72, reportsTo: 'mgr-intel' },
+      { id: 'spec-verify', name: 'SENTINEL', role: 'specialist', icon: '○', specialty: 'Verification', color: '#f472b6', x: 88, y: 72, reportsTo: 'mgr-intel' },
+    ];
+
+    let isRunning = false;
+    let currentTask = '';
+
+    // Initialize
+    function init() {
+      const container = document.getElementById('agentsContainer');
+      const svg = document.getElementById('connectionsSvg');
+
+      // Create hierarchy lines
+      agents.forEach(agent => {
+        if (agent.reportsTo) {
+          const parent = agents.find(a => a.id === agent.reportsTo);
+          if (parent) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.setAttribute('x1', `${agent.x}%`);
+            line.setAttribute('y1', `${agent.y}%`);
+            line.setAttribute('x2', `${parent.x}%`);
+            line.setAttribute('y2', `${parent.y + 5}%`);
+            line.setAttribute('stroke', '#1a1a2e');
+            line.setAttribute('stroke-width', '1');
+            line.setAttribute('stroke-dasharray', '4,4');
+            svg.appendChild(line);
+          }
+        }
+      });
+
+      // Create active connection lines (hidden initially)
+      agents.forEach(agent => {
+        if (agent.reportsTo) {
+          const parent = agents.find(a => a.id === agent.reportsTo);
+          if (parent) {
+            const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+            line.id = `conn-${agent.id}-${parent.id}`;
+            line.setAttribute('x1', `${agent.x}%`);
+            line.setAttribute('y1', `${agent.y}%`);
+            line.setAttribute('x2', `${parent.x}%`);
+            line.setAttribute('y2', `${parent.y + 5}%`);
+            line.setAttribute('stroke', agent.color);
+            line.classList.add('connection-line');
+            svg.appendChild(line);
+          }
+        }
+      });
+
+      // Create agent nodes
+      agents.forEach(agent => {
+        const node = document.createElement('div');
+        node.id = `agent-${agent.id}`;
+        node.className = 'agent-node';
+        node.style.left = `${agent.x}%`;
+        node.style.top = `${agent.y}%`;
+        node.innerHTML = `
+          <div class="agent-icon" style="color: ${agent.color}">${agent.icon}</div>
+          <div class="agent-name">${agent.name}</div>
+          <div class="agent-role">${agent.specialty}</div>
+          <div class="agent-progress"><div class="agent-progress-fill" style="background: ${agent.color}"></div></div>
+          <div class="agent-task"></div>
+          <div class="agent-status"></div>
+        `;
+        container.appendChild(node);
+      });
+    }
+
+    function addLog(agentName, message, type) {
+      const colors = { info: '#888', action: '#00d4ff', report: '#c084fc', decision: '#ffd700', approval: '#00ff9d' };
+      const container = document.getElementById('logsContainer');
+      const time = new Date().toLocaleTimeString('en-US', { hour12: false });
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.style.borderLeftColor = colors[type] || '#888';
+      entry.innerHTML = `<span class="log-time">${time}</span><span class="log-agent" style="color: ${colors[type]}">[${agentName}]</span><span class="log-message">${message}</span>`;
+      container.appendChild(entry);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function updateAgent(agentId, status, task, progress) {
+      const node = document.getElementById(`agent-${agentId}`);
+      const agent = agents.find(a => a.id === agentId);
+      if (!node || !agent) return;
+
+      const statusEl = node.querySelector('.agent-status');
+      const progressBar = node.querySelector('.agent-progress');
+      const progressFill = node.querySelector('.agent-progress-fill');
+      const taskEl = node.querySelector('.agent-task');
+
+      const statusColors = { idle: '#333', working: agent.color, reporting: '#00d4ff', complete: '#00ff9d' };
+
+      statusEl.style.background = statusColors[status] || '#333';
+      node.style.borderColor = statusColors[status] || '#1a1a2e';
+      node.style.boxShadow = status !== 'idle' ? `0 0 20px ${statusColors[status]}40` : 'none';
+
+      if (status === 'working' || status === 'reporting') {
+        node.classList.add('active');
+        progressBar.classList.add('visible');
+      } else {
+        node.classList.remove('active');
+        if (status === 'idle') progressBar.classList.remove('visible');
+      }
+
+      progressFill.style.width = `${progress}%`;
+      taskEl.textContent = task || '';
+    }
+
+    function setConnection(fromId, toId, active) {
+      const line = document.getElementById(`conn-${fromId}-${toId}`);
+      if (line) {
+        if (active) line.classList.add('active');
+        else line.classList.remove('active');
+      }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function runStep(agentId, action, duration, targetId) {
+      const agent = agents.find(a => a.id === agentId);
+      if (!agent) return;
+
+      updateAgent(agentId, 'working', action, 0);
+      addLog(agent.name, action, targetId ? 'report' : 'action');
+
+      if (targetId) {
+        setConnection(agentId, targetId, true);
+        updateAgent(agentId, 'reporting', action, 0);
+      }
+
+      const steps = duration / 50;
+      for (let i = 0; i <= steps; i++) {
+        updateAgent(agentId, targetId ? 'reporting' : 'working', action, (i / steps) * 100);
+        await sleep(50);
+      }
+
+      if (targetId) setConnection(agentId, targetId, false);
+      updateAgent(agentId, 'complete', '', 100);
+    }
+
+    function generateSteps(task) {
+      const steps = [];
+      const t = task.toLowerCase();
+
+      if (t.includes('code') || t.includes('build') || t.includes('develop') || t.includes('vulnerab')) {
+        steps.push({ agentId: 'spec-code', action: 'Analyzing code structure', duration: 2000 });
+        steps.push({ agentId: 'spec-code', action: 'Reporting to FORGE', duration: 800, targetId: 'mgr-ops' });
+      }
+      if (t.includes('data') || t.includes('process') || t.includes('dataset') || t.includes('extract')) {
+        steps.push({ agentId: 'spec-data', action: 'Processing data streams', duration: 2500 });
+        steps.push({ agentId: 'spec-data', action: 'Reporting to FORGE', duration: 800, targetId: 'mgr-ops' });
+      }
+      if (t.includes('research') || t.includes('find') || t.includes('search') || t.includes('market')) {
+        steps.push({ agentId: 'spec-research', action: 'Conducting research sweep', duration: 2200 });
+        steps.push({ agentId: 'spec-research', action: 'Reporting to ORACLE', duration: 800, targetId: 'mgr-intel' });
+      }
+
+      steps.push({ agentId: 'spec-verify', action: 'Running verification protocols', duration: 1800 });
+      steps.push({ agentId: 'spec-verify', action: 'Reporting to ORACLE', duration: 800, targetId: 'mgr-intel' });
+      steps.push({ agentId: 'mgr-ops', action: 'Consolidating operational data', duration: 1500 });
+      steps.push({ agentId: 'mgr-ops', action: 'Escalating to APEX', duration: 600, targetId: 'exec-1' });
+      steps.push({ agentId: 'mgr-intel', action: 'Synthesizing intelligence', duration: 1500 });
+      steps.push({ agentId: 'mgr-intel', action: 'Escalating to APEX', duration: 600, targetId: 'exec-1' });
+      steps.push({ agentId: 'exec-1', action: 'Evaluating all inputs', duration: 2000 });
+      steps.push({ agentId: 'exec-1', action: 'Preparing recommendation', duration: 1000 });
+
+      return steps;
+    }
+
+    async function startMission(e) {
+      if (e) e.preventDefault();
+      const input = document.getElementById('taskInput');
+      const task = input.value.trim();
+      if (!task || isRunning) return;
+
+      currentTask = task;
+      isRunning = true;
+      input.value = '';
+      setUIState('running');
+
+      addLog('HELM', `Mission initiated: "${task}"`, 'info');
+
+      const steps = generateSteps(task);
+      for (const step of steps) {
+        await runStep(step.agentId, step.action, step.duration, step.targetId);
+        await sleep(300);
+      }
+
+      isRunning = false;
+      addLog('APEX', 'Awaiting operator approval for final execution', 'approval');
+      setUIState('approval');
+    }
+
+    function runPreset(btn) {
+      if (isRunning) return;
+      document.getElementById('taskInput').value = btn.textContent;
+      startMission();
+    }
+
+    function handleApproval(approved) {
+      document.getElementById('approvalOverlay').classList.remove('visible');
+      if (approved) {
+        addLog('HELM', 'Mission APPROVED - Executing final protocols', 'decision');
+        setUIState('complete');
+      } else {
+        addLog('HELM', 'Mission REJECTED - Standing down', 'decision');
+        reset();
+      }
+    }
+
+    function reset() {
+      isRunning = false;
+      currentTask = '';
+      agents.forEach(a => updateAgent(a.id, 'idle', '', 0));
+      document.getElementById('logsContainer').innerHTML = '';
+      setUIState('idle');
+    }
+
+    function setUIState(state) {
+      const badge = document.getElementById('statusBadge');
+      const resetBtn = document.getElementById('resetBtn');
+      const runningIndicator = document.getElementById('statusRunning');
+      const missionEl = document.getElementById('currentMission');
+      const missionText = document.getElementById('missionText');
+      const approvalOverlay = document.getElementById('approvalOverlay');
+      const approvalText = document.getElementById('approvalTaskText');
+      const inputs = document.querySelectorAll('.task-input, .task-submit, .preset-btn');
+
+      badge.className = 'status-badge ' + state;
+
+      if (state === 'idle') {
+        badge.textContent = 'STANDING BY';
+        resetBtn.classList.remove('visible');
+        runningIndicator.classList.remove('visible');
+        missionEl.classList.remove('visible');
+        inputs.forEach(i => i.disabled = false);
+      } else if (state === 'running') {
+        badge.textContent = 'EXECUTING';
+        resetBtn.classList.remove('visible');
+        runningIndicator.classList.add('visible');
+        missionEl.classList.add('visible');
+        missionText.textContent = currentTask;
+        inputs.forEach(i => i.disabled = true);
+      } else if (state === 'approval') {
+        badge.textContent = 'AWAITING APPROVAL';
+        badge.className = 'status-badge approval';
+        runningIndicator.classList.remove('visible');
+        approvalOverlay.classList.add('visible');
+        approvalText.textContent = currentTask;
+        inputs.forEach(i => i.disabled = true);
+      } else if (state === 'complete') {
+        badge.textContent = 'MISSION COMPLETE';
+        resetBtn.classList.add('visible');
+        agents.forEach(a => updateAgent(a.id, 'idle', '', 0));
+        inputs.forEach(i => i.disabled = true);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
